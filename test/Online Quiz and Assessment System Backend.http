@@ -1,0 +1,114 @@
+@Online_Quiz_and_Assessment_System_Backend_HostAddress = http://localhost:5173
+@teacherToken = replace-with-teacher-access-token
+@teacherRefreshToken = replace-with-teacher-refresh-token
+@adminToken = replace-with-admin-access-token
+@adminUsername = replace-with-bootstrap-admin-username
+@adminPassword = replace-with-bootstrap-admin-password
+@teacherUsername = teacher01
+@teacherPassword = replace-with-new-teacher-password
+@questionId1 = 12
+@questionId2 = 8
+@questionId3 = 25
+@quizId = 1
+
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+# Sprint 1 requests. For Development, get the bootstrap Admin credentials from
+# appsettings.Development.json unless environment variables override them.
+# Use the returned tokens and IDs in the variables above.
+
+### Log in as Admin and copy accessToken into adminToken
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+### Create a Teacher account
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "{{teacherPassword}}",
+  "role": "Teacher",
+  "personCode": "GV001",
+  "fullName": "Nguyễn Minh An",
+  "gender": "Nam"
+}
+
+### Log in as Teacher and copy both tokens into the corresponding variables
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "{{teacherPassword}}"
+}
+
+### Refresh Teacher access token and copy accessToken into teacherToken
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{teacherRefreshToken}}"
+}
+
+### US01 - Create a multiple-answer question
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "type": "MultipleSelect",
+  "text": "Những số nào sau đây là số nguyên tố?",
+  "options": [
+    { "text": "2", "isCorrect": true },
+    { "text": "3", "isCorrect": true },
+    { "text": "4", "isCorrect": false }
+  ]
+}
+
+### US05 - List available questions
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions?page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### US05 and US07 - Create a draft quiz
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Kiểm tra chương 1",
+  "questionIds": [{{questionId1}}, {{questionId2}}, {{questionId3}}]
+}
+
+### US07 - List draft quizzes
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes?page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### US07 - Open a draft quiz
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes/{{quizId}}
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### US05 and US07 - Update and reorder a draft quiz
+PUT {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes/{{quizId}}
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Kiểm tra chương 1 đã chỉnh sửa",
+  "questionIds": [{{questionId3}}, {{questionId1}}]
+}

@@ -1,0 +1,34 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Online_Quiz_and_Assessment_System_Backend.Database;
+using Online_Quiz_and_Assessment_System_Backend.Models.Datas;
+
+namespace Online_Quiz_and_Assessment_System_Backend.Repositories;
+
+public sealed class UserRepository(QuizDbContext database)
+{
+    public Task<User?> FindByUsernameAsync(string username, CancellationToken ct) =>
+        database.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Username == username, ct);
+
+    public Task<User?> FindByIdAsync(int id, CancellationToken ct) =>
+        database.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, ct);
+
+    public Task<bool> AdminExistsAsync(CancellationToken ct) =>
+        database.Users.AnyAsync(user => user.Role == Roles.Admin, ct);
+
+    public async Task<bool> TryCreateAsync(User user, CancellationToken ct)
+    {
+        database.Users.Add(user);
+        try
+        {
+            await database.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            database.Entry(user).State = EntityState.Detached;
+            return false;
+        }
+    }
+}
