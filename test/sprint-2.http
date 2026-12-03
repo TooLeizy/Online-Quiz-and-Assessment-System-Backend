@@ -1,0 +1,65 @@
+@baseUrl = http://localhost:5173
+@teacherToken = replace-with-teacher-access-token
+@studentToken = replace-with-student-access-token
+@studentCode = replace-with-student-person-code
+@classId = 1
+@quizId = 1
+@assignmentId = 1
+@questionId = 1
+@optionId = 1
+@deadlineUtc = 2030-01-01T12:00:00Z
+
+### Create class
+POST {{baseUrl}}/api/classes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"name":"Lớp CNTT 01"}
+
+### List owned classes
+GET {{baseUrl}}/api/classes
+Authorization: Bearer {{teacherToken}}
+
+### Add student
+POST {{baseUrl}}/api/classes/{{classId}}/students
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"studentCode":"{{studentCode}}"}
+
+### Check roster
+GET {{baseUrl}}/api/classes/{{classId}}/students
+Authorization: Bearer {{teacherToken}}
+
+### Save schedule on a draft with questions
+PUT {{baseUrl}}/api/quizzes/{{quizId}}/settings
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"timeLimitMinutes":30,"submissionDeadlineUtc":"{{deadlineUtc}}"}
+
+### Publish to class
+POST {{baseUrl}}/api/quizzes/{{quizId}}/assignments
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"classId":{{classId}}}
+
+### List assignments
+GET {{baseUrl}}/api/student/assignments
+Authorization: Bearer {{studentToken}}
+
+### Start attempt and copy question and option IDs from the response
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt
+Authorization: Bearer {{studentToken}}
+
+### Save answer
+PUT {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/answers/{{questionId}}
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{"optionIds":[{{optionId}}]}
+
+### Restore saved answer
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt
+Authorization: Bearer {{studentToken}}

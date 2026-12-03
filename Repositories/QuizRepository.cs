@@ -18,6 +18,13 @@ public sealed class QuizRepository(QuizDbContext database)
     public Task<bool> ExistsAsync(int ownerId, int id, CancellationToken ct) =>
         Drafts(ownerId).AnyAsync(quiz => quiz.Id == id, ct);
 
+    public Task<int> SaveSettingsAsync(int ownerId, int id, int minutes, DateTime deadlineUtc, CancellationToken ct) =>
+        Drafts(ownerId).Where(quiz => quiz.Id == id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(quiz => quiz.TimeLimitMinutes, minutes)
+                .SetProperty(quiz => quiz.SubmissionDeadlineUtc, deadlineUtc)
+                .SetProperty(quiz => quiz.UpdatedAt, quiz => DateTime.UtcNow), ct);
+
     public async Task<PagedResponse<QuizSummary>> ListAsync(int ownerId, int page, int pageSize, CancellationToken ct)
     {
         var query = Drafts(ownerId).AsNoTracking();

@@ -43,9 +43,15 @@ builder.Services.AddDbContext<QuizDbContext>(options => options.UseSqlServer(con
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<QuestionRepository>();
 builder.Services.AddScoped<QuizRepository>();
+builder.Services.AddScoped<ClassRepository>();
+builder.Services.AddScoped<AssignmentRepository>();
+builder.Services.AddScoped<AttemptRepository>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<QuestionService>();
 builder.Services.AddScoped<QuizService>();
+builder.Services.AddScoped<ClassService>();
+builder.Services.AddScoped<AssignmentService>();
+builder.Services.AddScoped<StudentAssignmentService>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options =>
@@ -122,6 +128,12 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
         {
             [validation.Field] = [validation.Message]
         }).ExecuteAsync(context);
+        return;
+    }
+
+    if (context.Features.Get<IExceptionHandlerFeature>()?.Error is RequestConflictException conflict)
+    {
+        await Results.Problem(statusCode: StatusCodes.Status409Conflict, title: conflict.Message).ExecuteAsync(context);
         return;
     }
 

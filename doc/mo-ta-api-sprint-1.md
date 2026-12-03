@@ -68,13 +68,12 @@ Thiếu `refreshToken` hoặc body sai định dạng trả `400 Bad Request`. T
   "username": "teacher01",
   "password": "mat-khau-mau",
   "role": "Teacher",
-  "personCode": "GV001",
   "fullName": "Nguyễn Minh An",
   "gender": "Nam"
 }
 ```
 
-Tất cả các trường đều bắt buộc. `role` nhận `Student` hoặc `Teacher`. `personCode` là mã sinh viên hoặc mã giáo viên tùy vai trò. Backend lưu mật khẩu dưới dạng băm.
+Tất cả các trường trong request đều bắt buộc. `role` nhận `Student` hoặc `Teacher`. Backend tự cấp `personCode` duy nhất trên toàn hệ thống với tiền tố `SV` hoặc `GV`, rồi trả mã trong phản hồi. Backend lưu mật khẩu dưới dạng băm.
 
 Khi tạo thành công, API trả `201 Created` cùng thông tin tài khoản:
 
@@ -83,13 +82,13 @@ Khi tạo thành công, API trả `201 Created` cùng thông tin tài khoản:
   "id": 2,
   "username": "teacher01",
   "role": "Teacher",
-  "personCode": "GV001",
+  "personCode": "GV5C8E2A1F90BD",
   "fullName": "Nguyễn Minh An",
   "gender": "Nam"
 }
 ```
 
-API trả `400 Bad Request` khi dữ liệu không hợp lệ, kể cả khi gửi vai trò `Admin`. Token thiếu hoặc không hợp lệ trả `401 Unauthorized`. Tài khoản Student hoặc Teacher gọi endpoint này nhận `403 Forbidden`. Trùng tên đăng nhập hoặc trùng mã trong cùng vai trò trả `409 Conflict`.
+API trả `400 Bad Request` khi dữ liệu không hợp lệ, kể cả khi gửi vai trò `Admin`. Token thiếu hoặc không hợp lệ trả `401 Unauthorized`. Tài khoản Student hoặc Teacher gọi endpoint này nhận `403 Forbidden`. Nếu mã vừa sinh bị trùng, backend thử sinh mã khác trước khi trả `409 Conflict`.
 
 ## Tạo câu hỏi
 
@@ -136,6 +135,6 @@ Các endpoint câu hỏi và đề nháp yêu cầu JWT hợp lệ với vai tr�
 | `401 Unauthorized` | Đăng nhập sai thông tin hoặc gọi endpoint có bảo vệ khi token thiếu, không hợp lệ hoặc hết hạn. |
 | `403 Forbidden` | Đã xác thực nhưng thiếu vai trò mà endpoint yêu cầu. |
 | `404 Not Found` | Đề được yêu cầu không tồn tại hoặc nằm ngoài quyền của giáo viên. |
-| `409 Conflict` | Tên đăng nhập đã tồn tại hoặc mã sinh viên, giáo viên bị trùng trong cùng vai trò. |
+| `409 Conflict` | Dữ liệu tạo tài khoản xung đột với dữ liệu hiện có. |
 
 Các lỗi dữ liệu trả về `ProblemDetails` kèm thông tin theo trường.

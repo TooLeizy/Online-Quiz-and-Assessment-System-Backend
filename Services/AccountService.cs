@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using Online_Quiz_and_Assessment_System_Backend.Models.Datas;
@@ -88,19 +89,29 @@ public sealed class AccountService(UserRepository users, JwtSettings jwt)
         }
 
         ValidatePassword(request.Password);
-        var user = new User
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+        var prefix = request.Role == Roles.Student ? "SV" : "GV";
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            Username = request.Username.Trim(),
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            Role = request.Role,
-            PersonCode = request.PersonCode.Trim(),
-            FullName = request.FullName.Trim(),
-            Gender = request.Gender.Trim()
-        };
+            var code = prefix + RandomNumberGenerator.GetHexString(12);
+            var user = new User
+            {
+                Username = request.Username.Trim(),
+                PasswordHash = passwordHash,
+                Role = request.Role,
+                PersonCode = code,
+                FullName = request.FullName.Trim(),
+                Gender = request.Gender.Trim()
+            };
 
-        return await users.TryCreateAsync(user, ct)
-            ? new(user.Id, user.Username, user.Role, user.PersonCode, user.FullName, user.Gender)
-            : null;
+            if (await users.TryCreateAsync(user, ct))
+                return new(user.Id, user.Username, user.Role, user.PersonCode, user.FullName, user.Gender);
+
+            if (!await users.PersonCodeExistsAsync(code, ct))
+                return null;
+        }
+
+        throw new RequestConflictException("Chưa cấp được mã duy nhất. Hãy thử tạo lại tài khoản.");
     }
 
     public async Task ProvisionAdminAsync(string? username, string? password, CancellationToken ct)

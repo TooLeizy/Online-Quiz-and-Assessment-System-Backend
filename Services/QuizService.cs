@@ -31,6 +31,21 @@ public sealed class QuizService(QuizRepository quizzes, QuestionRepository quest
         return quiz is null ? null : ToResponse(quiz);
     }
 
+    public async Task<QuizResponse?> SaveSettingsAsync(int ownerId, int id, SaveQuizSettingsRequest request,
+        CancellationToken ct)
+    {
+        if (request.TimeLimitMinutes <= 0)
+            throw new RequestValidationException("timeLimitMinutes", "Time limit must be greater than zero.");
+
+        var deadlineUtc = request.SubmissionDeadlineUtc.UtcDateTime;
+        if (deadlineUtc <= DateTime.UtcNow)
+            throw new RequestValidationException("submissionDeadlineUtc", "Submission deadline must be in the future.");
+
+        return await quizzes.SaveSettingsAsync(ownerId, id, request.TimeLimitMinutes, deadlineUtc, ct) == 0
+            ? null
+            : await FindAsync(ownerId, id, ct);
+    }
+
     public async Task<QuizResponse?> UpdateAsync(int ownerId, int id, SaveQuizRequest request, CancellationToken ct)
     {
         if (!await quizzes.ExistsAsync(ownerId, id, ct))
@@ -60,5 +75,6 @@ public sealed class QuizService(QuizRepository quizzes, QuestionRepository quest
 
     private static QuizResponse ToResponse(Quiz quiz) =>
         new(quiz.Id, quiz.Title, quiz.Status, quiz.Questions.OrderBy(item => item.Position)
-            .Select(item => QuestionService.ToResponse(item.Question)).ToList());
+            .Select(item => QuestionService.ToResponse(item.Question)).ToList(), quiz.TimeLimitMinutes,
+            quiz.SubmissionDeadlineUtc is DateTime deadline ? DateTime.SpecifyKind(deadline, DateTimeKind.Utc) : null);
 }

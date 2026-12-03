@@ -13,8 +13,15 @@ public sealed class UserRepository(QuizDbContext database)
     public Task<User?> FindByIdAsync(int id, CancellationToken ct) =>
         database.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, ct);
 
+    public Task<List<User>> FindStudentsByCodeAsync(string code, CancellationToken ct) =>
+        database.Users.AsNoTracking().Where(user => user.Role == Roles.Student && user.PersonCode == code)
+            .Take(2).ToListAsync(ct);
+
     public Task<bool> AdminExistsAsync(CancellationToken ct) =>
         database.Users.AnyAsync(user => user.Role == Roles.Admin, ct);
+
+    public Task<bool> PersonCodeExistsAsync(string code, CancellationToken ct) =>
+        database.Users.AnyAsync(user => user.PersonCode == code, ct);
 
     public async Task<bool> TryCreateAsync(User user, CancellationToken ct)
     {
