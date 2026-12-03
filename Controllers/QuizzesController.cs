@@ -11,7 +11,7 @@ namespace Online_Quiz_and_Assessment_System_Backend.Controllers;
 [ApiController]
 [Authorize(Roles = Roles.Teacher)]
 [Route("api/quizzes")]
-public sealed class QuizzesController(QuizService quizzes) : ControllerBase
+public sealed class QuizzesController(QuizService quizzes, AssignmentService assignments) : ControllerBase
 {
     private int OwnerId => int.Parse(User.FindFirst("sub")!.Value, CultureInfo.InvariantCulture);
 
@@ -40,5 +40,20 @@ public sealed class QuizzesController(QuizService quizzes) : ControllerBase
     {
         var quiz = await quizzes.UpdateAsync(OwnerId, id, request, ct);
         return quiz is null ? NotFound() : Ok(quiz);
+    }
+
+    [HttpPut("{id:int}/settings")]
+    public async Task<ActionResult<QuizResponse>> SaveSettings(int id, SaveQuizSettingsRequest request, CancellationToken ct)
+    {
+        var quiz = await quizzes.SaveSettingsAsync(OwnerId, id, request, ct);
+        return quiz is null ? NotFound() : Ok(quiz);
+    }
+
+    [HttpPost("{id:int}/assignments")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<ActionResult<AssignmentResponse>> Publish(int id, PublishQuizRequest request, CancellationToken ct)
+    {
+        var assignment = await assignments.PublishAsync(OwnerId, id, request, ct);
+        return assignment is null ? NotFound() : StatusCode(StatusCodes.Status201Created, assignment);
     }
 }

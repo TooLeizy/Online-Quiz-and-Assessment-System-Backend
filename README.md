@@ -10,15 +10,37 @@ Backend ASP.NET Core Web API trên .NET 10 cho hệ thống kiểm tra trực tu
 
 Bạn cần **.NET 10 SDK** và một instance **Microsoft SQL Server** mà máy chạy backend có thể kết nối. Các bước dưới đây chạy backend mà không cần khởi động Frontend hoặc Docker Compose.
 
-### 1. Chuẩn bị database
+### 1. Cấu hình Development
 
-Mở và chạy [script khởi tạo SQL Server](database/001-create-online-quiz-and-assessment.sql) bằng SQL Server Management Studio hoặc công cụ hỗ trợ batch `GO`. Script tạo database `OnlineQuizAndAssessment` và các bảng Sprint 1. Nếu database đã có schema 0.2.0, bỏ qua bước chạy script. Với schema cũ, xem phần dữ liệu cũ trong [đặc tả cơ sở dữ liệu](doc/dac-ta-thiet-ke-co-so-du-lieu.md).
-
-### 2. Cấu hình Development
-
-Trong `appsettings.Development.json`, kiểm tra `ConnectionStrings:Default_Connection` trỏ đúng SQL Server và database vừa chuẩn bị. Có thể ghi đè bằng biến môi trường `ConnectionStrings__Default_Connection`.
+Trong `appsettings.Development.json`, kiểm tra `ConnectionStrings:Default_Connection` trỏ đúng instance SQL Server và database đích, mặc định là `OnlineQuizAndAssessment`. Có thể ghi đè bằng biến môi trường `ConnectionStrings__Default_Connection`.
 
 Mục `Jwt` chứa cấu hình JWT dùng cho Development. Mục `BootstrapAdmin` chứa `Username` và `Password` để tạo Admin khi database chưa có tài khoản này. Backend băm mật khẩu bằng BCrypt trước khi lưu. Nếu Admin đã tồn tại, dùng mật khẩu đã thiết lập trước đó.
+
+### 2. Chuẩn bị database bằng EF Core Migrations
+
+Từ Sprint 2, thay đổi schema bằng cách sửa model trong `models/datas/` và cấu hình ánh xạ trong `database/QuizDbContext.cs`. Sau đó dùng EF Core Tools để tạo và áp dụng migration.
+
+Chạy từ thư mục gốc của backend. Nếu máy chưa có lệnh `dotnet ef`, cài công cụ với `dotnet tool install --global dotnet-ef --version 10.0.13`. Dùng phiên bản công cụ tương ứng với phiên bản EF Core trong project.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet restore
+dotnet ef migrations list --context QuizDbContext
+```
+
+Nếu project chưa có migration và database đích chưa có các bảng ứng dụng, tạo migration đầu tiên:
+
+```powershell
+dotnet ef migrations add InitialCreate --context QuizDbContext
+```
+
+Kiểm tra migration vừa tạo. Khi đã có chuỗi migration phù hợp với database đích, áp dụng các migration còn thiếu:
+
+```powershell
+dotnet ef database update --context QuizDbContext
+```
+
+**Database Sprint 1 đã tạo trước khi dùng EF Core:** Nếu cần giữ dữ liệu, thiết lập baseline migration khớp schema Sprint 1 và ghi nhận baseline cho database đó trước khi tạo và áp dụng migration Sprint 2. Migration đầu tiên tạo từ model hiện tại sẽ chứa lệnh tạo cả các bảng Sprint 1, nên chỉ chạy trực tiếp trên database đích chưa có các bảng ứng dụng.
 
 ### 3. Khởi động
 

@@ -8,6 +8,8 @@ public sealed class Quiz
     public int OwnerTeacherId { get; init; }
     public required string Title { get; set; }
     public string Status { get; init; } = Draft;
+    public int? TimeLimitMinutes { get; set; }
+    public DateTime? SubmissionDeadlineUtc { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public List<QuizQuestion> Questions { get; init; } = [];
