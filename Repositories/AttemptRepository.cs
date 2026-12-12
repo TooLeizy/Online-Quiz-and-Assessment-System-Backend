@@ -14,7 +14,7 @@ public sealed class AttemptRepository(QuizDbContext database)
         ForStudent(assignmentId, studentId).AsNoTracking().SingleOrDefaultAsync(ct);
 
     public Task<QuizAttempt?> FindWithAnswersAsync(int assignmentId, int studentId, CancellationToken ct) =>
-        ForStudent(assignmentId, studentId).AsNoTracking().Include(attempt => attempt.Answers)
+        ForStudent(assignmentId, studentId).AsNoTracking().Include(attempt => attempt.Submission).Include(attempt => attempt.Answers)
             .SingleOrDefaultAsync(ct);
 
     public async Task CreateAsync(QuizAttempt attempt, CancellationToken ct)
@@ -31,16 +31,43 @@ public sealed class AttemptRepository(QuizDbContext database)
         }
     }
 
+    public async Task<(QuizSubmission? Submission, bool Expired)> SubmitAsync(int assignmentId, int studentId,
+        Func<QuizAttempt, IReadOnlyList<AssignmentQuestion>, DateTime, QuizSubmission> grade, CancellationToken ct)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        var owned = ForStudent(assignmentId, studentId);
+        if (await LockAsync(owned, ct) == 0)
+            return (null, false);
+
+        var attempt = await owned.AsNoTracking().Include(item => item.Submission).Include(item => item.Answers)
+            .SingleAsync(ct);
+        if (attempt.Submission is not null)
+            return (attempt.Submission, false);
+
+        var now = DateTime.UtcNow;
+        if (attempt.ExpiresAtUtc <= now)
+            return (null, true);
+
+        var questions = await database.AssignmentQuestions.AsNoTracking().Where(item => item.AssignmentId == assignmentId)
+            .Include(item => item.Options).ToListAsync(ct);
+        var submission = grade(attempt, questions, now);
+        database.QuizSubmissions.Add(submission);
+        await database.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return (submission, false);
+    }
+
+    // Both answer replacement and submission acquire the same write lock before reading selections.
+    private static Task<int> LockAsync(IQueryable<QuizAttempt> query, CancellationToken ct) =>
+        query.ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ExpiresAtUtc, item => item.ExpiresAtUtc), ct);
+
     public async Task<bool> ReplaceAnswerAsync(int assignmentId, int studentId, int attemptId, int questionId,
         IReadOnlyList<int> optionIds, CancellationToken ct)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
-        // Lock the attempt while replacing its selections and evaluate expiry at write time.
-        var writable = await ForStudent(assignmentId, studentId)
-            .Where(attempt => attempt.Id == attemptId && attempt.ExpiresAtUtc > DateTime.UtcNow)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(attempt => attempt.ExpiresAtUtc,
-                attempt => attempt.ExpiresAtUtc), ct);
-        if (writable == 0)
+        var locked = await LockAsync(ForStudent(assignmentId, studentId).Where(attempt => attempt.Id == attemptId), ct);
+        if (locked == 0 || !await database.QuizAttempts.AnyAsync(attempt => attempt.Id == attemptId
+            && attempt.ExpiresAtUtc > DateTime.UtcNow && attempt.Submission == null, ct))
             return false;
 
         await database.AttemptAnswerOptions

@@ -17,6 +17,7 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
     public DbSet<AssignmentOption> AssignmentOptions => Set<AssignmentOption>();
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<AttemptAnswerOption> AttemptAnswerOptions => Set<AttemptAnswerOption>();
+    public DbSet<QuizSubmission> QuizSubmissions => Set<QuizSubmission>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -61,6 +62,18 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
         ConfigureClasses(model);
         ConfigureAssignments(model);
         ConfigureAttempts(model);
+
+        var submissions = model.Entity<QuizSubmission>().ToTable("QuizSubmissions");
+        submissions.Property(item => item.SubmittedAtUtc).HasPrecision(3);
+        submissions.HasOne<QuizAttempt>().WithOne(attempt => attempt.Submission)
+            .HasForeignKey<QuizSubmission>(item => item.AttemptId).OnDelete(DeleteBehavior.NoAction);
+        submissions.HasMany(item => item.QuestionScores).WithOne().HasForeignKey(item => item.SubmissionId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        var scores = model.Entity<QuizSubmissionQuestionScore>().ToTable("QuizSubmissionQuestionScores");
+        scores.HasKey(item => new { item.SubmissionId, item.AssignmentQuestionId });
+        scores.HasOne<AssignmentQuestion>().WithMany().HasForeignKey(item => item.AssignmentQuestionId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 
     private static void ConfigureClasses(ModelBuilder model)
@@ -83,6 +96,7 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
     {
         var assignments = model.Entity<QuizAssignment>().ToTable("QuizAssignments");
         assignments.Property(item => item.Title).HasMaxLength(250);
+        assignments.Property(item => item.ScoresReleasedAtUtc).HasPrecision(3);
         assignments.Property(item => item.SubmissionDeadlineUtc).HasPrecision(3);
         assignments.Property(item => item.PublishedAtUtc).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
         assignments.HasOne<Quiz>().WithMany().HasForeignKey(item => item.QuizId)

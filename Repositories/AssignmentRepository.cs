@@ -37,6 +37,6 @@ public sealed class AssignmentRepository(QuizDbContext database)
          orderby assignment.SubmissionDeadlineUtc, assignment.Id
          select new StudentAssignmentResponse(assignment.Id, assignment.Title, assignment.SubmissionDeadlineUtc,
              attempt != null
-                 ? (attempt.ExpiresAtUtc <= nowUtc ? "Expired" : "InProgress")
+                 ? (attempt.Submission != null ? "Submitted" : attempt.ExpiresAtUtc <= nowUtc ? "Expired" : "InProgress")
                  : (assignment.SubmissionDeadlineUtc <= nowUtc ? "Expired" : "NotStarted"))).ToListAsync(ct);
 }

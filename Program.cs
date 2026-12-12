@@ -46,12 +46,14 @@ builder.Services.AddScoped<QuizRepository>();
 builder.Services.AddScoped<ClassRepository>();
 builder.Services.AddScoped<AssignmentRepository>();
 builder.Services.AddScoped<AttemptRepository>();
+builder.Services.AddScoped<ResultsRepository>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<QuestionService>();
 builder.Services.AddScoped<QuizService>();
 builder.Services.AddScoped<ClassService>();
 builder.Services.AddScoped<AssignmentService>();
 builder.Services.AddScoped<StudentAssignmentService>();
+builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options =>
