@@ -7,6 +7,28 @@ namespace Online_Quiz_and_Assessment_System_Backend.Repositories;
 
 public sealed class AssignmentRepository(QuizDbContext database)
 {
+    public async Task<PagedResponse<TeacherAssignmentSummary>> ListForTeacherAsync(
+        int teacherId, int page, int pageSize, CancellationToken ct)
+    {
+        var owned = database.QuizAssignments.AsNoTracking().Where(item => item.OwnerTeacherId == teacherId);
+        var totalItems = await owned.CountAsync(ct);
+        var items = await (from assignment in owned
+                           join classroom in database.Classes on assignment.ClassId equals classroom.Id
+                           orderby assignment.PublishedAtUtc descending, assignment.Id descending
+                           select new TeacherAssignmentSummary(assignment.Id, assignment.QuizId, assignment.Title,
+                               assignment.ClassId, classroom.Name, assignment.PublishedAtUtc,
+                               assignment.SubmissionDeadlineUtc, assignment.ScoresReleasedAtUtc))
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+
+        return new(items.Select(item => item with
+        {
+            PublishedAtUtc = DateTime.SpecifyKind(item.PublishedAtUtc, DateTimeKind.Utc),
+            SubmissionDeadlineUtc = DateTime.SpecifyKind(item.SubmissionDeadlineUtc, DateTimeKind.Utc),
+            ScoresReleasedAtUtc = item.ScoresReleasedAtUtc is DateTime released
+                ? DateTime.SpecifyKind(released, DateTimeKind.Utc) : null
+        }).ToList(), page, pageSize, totalItems);
+    }
+
     public async Task CreateAsync(QuizAssignment assignment, CancellationToken ct)
     {
         database.QuizAssignments.Add(assignment);

@@ -289,6 +289,10 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.Property<int>("QuizId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ScoresReleasedAtUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<DateTime>("SubmissionDeadlineUtc")
                         .HasPrecision(3)
                         .HasColumnType("datetime2(3)");
@@ -375,6 +379,53 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.ToTable("QuizQuestions", "dbo");
                 });
 
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("TotalScore")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId")
+                        .IsUnique();
+
+                    b.ToTable("QuizSubmissions", "dbo");
+                });
+
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmissionQuestionScore", b =>
+                {
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssignmentQuestionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AwardedPoints")
+                        .HasColumnType("int");
+
+                    b.HasKey("SubmissionId", "AssignmentQuestionId");
+
+                    b.HasIndex("AssignmentQuestionId");
+
+                    b.ToTable("QuizSubmissionQuestionScores", "dbo");
+                });
+
             modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.User", b =>
                 {
                     b.Property<int>("Id")
@@ -418,6 +469,10 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PersonCode")
+                        .IsUnique()
+                        .HasFilter("[PersonCode] IS NOT NULL");
 
                     b.ToTable("Users", "dbo");
                 });
@@ -577,6 +632,30 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.Navigation("Question");
                 });
 
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmission", b =>
+                {
+                    b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizAttempt", null)
+                        .WithOne("Submission")
+                        .HasForeignKey("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmission", "AttemptId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmissionQuestionScore", b =>
+                {
+                    b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.AssignmentQuestion", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentQuestionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmission", null)
+                        .WithMany("QuestionScores")
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.AssignmentQuestion", b =>
                 {
                     b.Navigation("Options");
@@ -607,6 +686,13 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
             modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizAttempt", b =>
                 {
                     b.Navigation("Answers");
+
+                    b.Navigation("Submission");
+                });
+
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuizSubmission", b =>
+                {
+                    b.Navigation("QuestionScores");
                 });
 #pragma warning restore 612, 618
         }

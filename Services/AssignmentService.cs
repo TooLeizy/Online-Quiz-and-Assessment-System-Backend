@@ -7,6 +7,13 @@ namespace Online_Quiz_and_Assessment_System_Backend.Services;
 
 public sealed class AssignmentService(QuizRepository quizzes, ClassRepository classes, AssignmentRepository assignments)
 {
+    public Task<PagedResponse<TeacherAssignmentSummary>> ListForTeacherAsync(
+        int teacherId, int page, int pageSize, CancellationToken ct)
+    {
+        RequestValidationException.ValidatePage(page, pageSize);
+        return assignments.ListForTeacherAsync(teacherId, page, pageSize, ct);
+    }
+
     public async Task<AssignmentResponse?> PublishAsync(int ownerId, int quizId, PublishQuizRequest request,
         CancellationToken ct)
     {

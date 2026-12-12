@@ -15,6 +15,10 @@ Authorization: Bearer {{studentToken}}
 GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/result
 Authorization: Bearer {{studentToken}}
 
+### List the teacher's assignments and copy assignmentId
+GET {{baseUrl}}/api/assignments?page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+
 ### Teacher views scores and submission counts
 GET {{baseUrl}}/api/assignments/{{assignmentId}}/results
 Authorization: Bearer {{teacherToken}}
