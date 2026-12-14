@@ -10,6 +10,24 @@ public sealed class ResultsRepository(QuizDbContext database)
     private IQueryable<QuizAssignment> Owned(int assignmentId, int teacherId) =>
         database.QuizAssignments.Where(item => item.Id == assignmentId && item.OwnerTeacherId == teacherId);
 
+    public async Task<(List<AssignmentQuestion> Questions, List<AnalyticsSubmission> Submissions)?>
+        GetAnalyticsDataAsync(int assignmentId, int teacherId, CancellationToken ct)
+    {
+        if (!await Owned(assignmentId, teacherId).AnyAsync(ct))
+            return null;
+
+        var questions = await database.AssignmentQuestions.AsNoTracking()
+            .Where(question => question.AssignmentId == assignmentId).OrderBy(question => question.Position).ToListAsync(ct);
+        // Read each total together with its correct answers so a new submission cannot affect only one metric.
+        var submissions = await (from attempt in database.QuizAttempts
+                                 join submission in database.QuizSubmissions on attempt.Id equals submission.AttemptId
+                                 where attempt.AssignmentId == assignmentId
+                                 select new AnalyticsSubmission(submission.TotalScore, submission.QuestionScores
+                                     .Where(score => score.AwardedPoints > 0)
+                                     .Select(score => score.AssignmentQuestionId).ToList())).ToListAsync(ct);
+        return (questions, submissions);
+    }
+
     public async Task<TeacherResultsResponse?> GetTeacherResultsAsync(int assignmentId, int teacherId, CancellationToken ct)
     {
         var result = await Owned(assignmentId, teacherId).Select(assignment => new

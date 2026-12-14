@@ -177,6 +177,9 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TopicId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -186,6 +189,8 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerTeacherId");
+
+                    b.HasIndex("TopicId");
 
                     b.ToTable("Questions", "dbo");
                 });
@@ -216,6 +221,30 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.HasIndex("QuestionId");
 
                     b.ToTable("QuestionOptions", "dbo");
+                });
+
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuestionTopic", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("OwnerTeacherId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerTeacherId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("QuestionTopics", "dbo");
                 });
 
             modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.Quiz", b =>
@@ -550,6 +579,11 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                         .HasForeignKey("OwnerTeacherId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuestionTopic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuestionOption", b =>
@@ -557,6 +591,15 @@ namespace Online_Quiz_and_Assessment_System_Backend.Migrations
                     b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.Question", null)
                         .WithMany("Options")
                         .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Online_Quiz_and_Assessment_System_Backend.Models.Datas.QuestionTopic", b =>
+                {
+                    b.HasOne("Online_Quiz_and_Assessment_System_Backend.Models.Datas.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerTeacherId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

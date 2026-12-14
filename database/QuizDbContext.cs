@@ -6,6 +6,7 @@ namespace Online_Quiz_and_Assessment_System_Backend.Database;
 public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<QuestionTopic> QuestionTopics => Set<QuestionTopic>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
@@ -34,7 +35,15 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
         users.Property(user => user.Gender).HasMaxLength(20);
         users.Property(user => user.CreatedAt).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
 
+        var topics = model.Entity<QuestionTopic>().ToTable("QuestionTopics");
+        topics.Property(topic => topic.Name).HasMaxLength(150);
+        topics.HasIndex(topic => new { topic.OwnerTeacherId, topic.Name }).IsUnique();
+        topics.HasOne<User>().WithMany().HasForeignKey(topic => topic.OwnerTeacherId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         var questions = model.Entity<Question>().ToTable("Questions");
+        questions.HasOne<QuestionTopic>().WithMany().HasForeignKey(question => question.TopicId)
+            .OnDelete(DeleteBehavior.NoAction);
         questions.Property(question => question.Type).HasMaxLength(20).IsUnicode(false);
         questions.Property(question => question.CreatedAt).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
         questions.HasOne<User>().WithMany().HasForeignKey(question => question.OwnerTeacherId)

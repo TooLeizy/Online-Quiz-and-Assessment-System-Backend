@@ -6,6 +6,7 @@ public sealed class Question
     public int OwnerTeacherId { get; init; }
     public required string Type { get; init; }
     public required string Text { get; init; }
+    public int? TopicId { get; init; }
     public DateTime CreatedAt { get; set; }
     public List<QuestionOption> Options { get; init; } = [];
 }
