@@ -1,0 +1,160 @@
+@baseUrl = http://localhost:5173
+@adminUsername = replace-with-bootstrap-admin-username
+@adminPassword = replace-with-bootstrap-admin-password
+@teacherUsername = teacher.auth.test
+@teacherPassword = Password123!
+@studentUsername = student.auth.test
+@studentPassword = Password123!
+@adminToken = replace-with-admin-access-token
+@teacherToken = replace-with-teacher-access-token
+@teacherRefreshToken = replace-with-teacher-refresh-token
+@studentToken = replace-with-student-access-token
+
+# Kiểm tra đăng nhập, cấp phát tài khoản, refresh token và phân quyền theo vai trò.
+# Chạy lần lượt từ trên xuống và sao chép token/ID trả về vào các biến ở trên.
+
+### Đăng nhập Admin - sao chép accessToken vào adminToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+### Tạo tài khoản Teacher - mong đợi 201
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "{{teacherPassword}}",
+  "role": "Teacher",
+  "fullName": "Nguyễn Văn Giáo",
+  "gender": "Nam"
+}
+
+### Tạo tài khoản Student - mong đợi 201, sao chép personCode để dùng ở luồng làm bài
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "{{studentUsername}}",
+  "password": "{{studentPassword}}",
+  "role": "Student",
+  "fullName": "Trần Thị Học",
+  "gender": "Nữ"
+}
+
+### Tạo trùng tên đăng nhập - mong đợi 409
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "{{teacherPassword}}",
+  "role": "Teacher",
+  "fullName": "Nguyễn Văn Giáo",
+  "gender": "Nam"
+}
+
+### Vai trò không hợp lệ - mong đợi 400
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "unknown.role.test",
+  "password": "Password123!",
+  "role": "Manager",
+  "fullName": "Không Hợp Lệ",
+  "gender": "Nam"
+}
+
+### Teacher không được tạo tài khoản - mong đợi 403
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "username": "forbidden.teacher.test",
+  "password": "Password123!",
+  "role": "Student",
+  "fullName": "Không Có Quyền",
+  "gender": "Nam"
+}
+
+### Đăng nhập Teacher - sao chép accessToken và refreshToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "{{teacherPassword}}"
+}
+
+### Đăng nhập Student - sao chép accessToken vào studentToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{studentUsername}}",
+  "password": "{{studentPassword}}"
+}
+
+### Sai mật khẩu - mong đợi 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "WrongPassword!"
+}
+
+### Làm mới token Teacher - mong đợi 200
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{teacherRefreshToken}}"
+}
+
+### Refresh token không hợp lệ - mong đợi 401
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "invalid-refresh-token"
+}
+
+### Xem hồ sơ Teacher - mong đợi 200
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Xem hồ sơ Student - mong đợi 200
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### Gọi API không có token - mong đợi 401
+GET {{baseUrl}}/api/users/me
+Accept: application/json
+
+### Student gọi API của Teacher - mong đợi 403
+GET {{baseUrl}}/api/questions?page=1&pageSize=20
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### Teacher gọi API của Admin - mong đợi 403
+GET {{baseUrl}}/api/admin/teachers?page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Admin xem danh sách Teacher - mong đợi 200
+GET {{baseUrl}}/api/admin/teachers?page=1&pageSize=20
+Authorization: Bearer {{adminToken}}
+Accept: application/json

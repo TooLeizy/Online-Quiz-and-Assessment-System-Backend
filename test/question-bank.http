@@ -1,0 +1,153 @@
+@baseUrl = http://localhost:5173
+@teacherToken = replace-with-teacher-access-token
+@topicId = 1
+@questionId = 1
+
+# Kiểm tra ngân hàng câu hỏi, chủ đề, tìm kiếm/lọc và các trường hợp dữ liệu không hợp lệ.
+
+### Danh sách chủ đề hiện có
+GET {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Tạo chủ đề mới - mong đợi 201, sao chép id vào topicId
+POST {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "name": "Hình học"
+}
+
+### Tạo chủ đề trùng tên - mong đợi 409
+POST {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "name": "Hình học"
+}
+
+### Tạo chủ đề tên rỗng - mong đợi 400
+POST {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### Tạo câu hỏi một đáp án - mong đợi 201, sao chép id vào questionId
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "MultipleChoice",
+  "text": "Tam giác đều có mấy cạnh bằng nhau?",
+  "options": [
+    { "text": "1", "isCorrect": false },
+    { "text": "2", "isCorrect": false },
+    { "text": "3", "isCorrect": true },
+    { "text": "4", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### Tạo câu hỏi nhiều đáp án - mong đợi 201
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "MultipleSelect",
+  "text": "Những hình nào sau đây có bốn cạnh bằng nhau?",
+  "options": [
+    { "text": "Hình vuông", "isCorrect": true },
+    { "text": "Hình thoi", "isCorrect": true },
+    { "text": "Hình chữ nhật", "isCorrect": false },
+    { "text": "Hình tam giác", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### Tạo câu hỏi Đúng/Sai - mong đợi 201
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "TrueFalse",
+  "text": "Tổng ba góc trong một tam giác bằng 180 độ.",
+  "options": [
+    { "text": "True", "isCorrect": true },
+    { "text": "False", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### Câu hỏi một đáp án nhưng không có đáp án đúng - mong đợi 400
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "MultipleChoice",
+  "text": "Câu hỏi không hợp lệ",
+  "options": [
+    { "text": "A", "isCorrect": false },
+    { "text": "B", "isCorrect": false },
+    { "text": "C", "isCorrect": false },
+    { "text": "D", "isCorrect": false }
+  ]
+}
+
+### Loại câu hỏi không hợp lệ - mong đợi 400
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "Essay",
+  "text": "Câu hỏi tự luận không được hỗ trợ",
+  "options": [
+    { "text": "A", "isCorrect": true }
+  ]
+}
+
+### Xem chi tiết câu hỏi - mong đợi 200
+GET {{baseUrl}}/api/questions/{{questionId}}
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Cập nhật câu hỏi - mong đợi 200
+PUT {{baseUrl}}/api/questions/{{questionId}}
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "MultipleChoice",
+  "text": "Tam giác đều có bao nhiêu cạnh bằng nhau?",
+  "options": [
+    { "text": "1", "isCorrect": false },
+    { "text": "2", "isCorrect": false },
+    { "text": "3", "isCorrect": true },
+    { "text": "4", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### Xem câu hỏi không tồn tại - mong đợi 404
+GET {{baseUrl}}/api/questions/999999
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Tìm kiếm theo từ khóa và lọc theo chủ đề - mong đợi 200
+GET {{baseUrl}}/api/questions?keyword=tam%20gi%C3%A1c&topicId={{topicId}}&page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Phân trang không hợp lệ - mong đợi 400
+GET {{baseUrl}}/api/questions?page=0&pageSize=500
+Authorization: Bearer {{teacherToken}}
+Accept: application/json

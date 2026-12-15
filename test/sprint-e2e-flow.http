@@ -1,0 +1,222 @@
+@baseUrl = http://localhost:5173
+@adminUsername = replace-with-bootstrap-admin-username
+@adminPassword = replace-with-bootstrap-admin-password
+@adminToken = replace-with-admin-access-token
+@teacherToken = replace-with-teacher-access-token
+@studentToken = replace-with-student-token
+@studentCode = replace-with-student-person-code
+@topicId = 1
+@questionId1 = 1
+@questionId2 = 2
+@classId = 1
+@quizId = 1
+@assignmentId = 1
+
+# Luồng end-to-end: tạo tài khoản -> tạo lớp -> soạn câu hỏi -> tạo và giao bài kiểm tra
+# -> học sinh làm bài và nộp -> giáo viên chấm/công bố điểm -> học sinh xem kết quả.
+# Chạy tuần tự và sao chép token/ID trả về vào các biến ở trên.
+
+### 1. Đăng nhập Admin - sao chép accessToken vào adminToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+### 2. Tạo tài khoản Teacher - sao chép personCode vào studentCode nếu dùng tài khoản này
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "teacher.e2e.test",
+  "password": "Password123!",
+  "role": "Teacher",
+  "fullName": "Giáo Viên E2E",
+  "gender": "Nam"
+}
+
+### 3. Tạo tài khoản Student - sao chép personCode vào studentCode
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "student.e2e.test",
+  "password": "Password123!",
+  "role": "Student",
+  "fullName": "Học Sinh E2E",
+  "gender": "Nữ"
+}
+
+### 4. Đăng nhập Teacher - sao chép accessToken vào teacherToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "teacher.e2e.test",
+  "password": "Password123!"
+}
+
+### 5. Đăng nhập Student - sao chép accessToken vào studentToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "student.e2e.test",
+  "password": "Password123!"
+}
+
+### 6. Teacher tạo lớp học - sao chép id vào classId
+POST {{baseUrl}}/api/classes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "name": "Lớp E2E 01"
+}
+
+### 7. Thêm học sinh vào lớp - mong đợi 201
+POST {{baseUrl}}/api/classes/{{classId}}/students
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "studentCode": "{{studentCode}}"
+}
+
+### 8. Kiểm tra danh sách lớp - mong đợi 200
+GET {{baseUrl}}/api/classes/{{classId}}/students
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### 9. Teacher tạo chủ đề - sao chép id vào topicId
+POST {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "name": "Chủ đề E2E"
+}
+
+### 10. Teacher tạo câu hỏi 1 - sao chép id vào questionId1
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "MultipleChoice",
+  "text": "2 + 2 bằng bao nhiêu?",
+  "options": [
+    { "text": "3", "isCorrect": false },
+    { "text": "4", "isCorrect": true },
+    { "text": "5", "isCorrect": false },
+    { "text": "6", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### 11. Teacher tạo câu hỏi 2 - sao chép id vào questionId2
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "type": "TrueFalse",
+  "text": "Trái đất quay quanh Mặt trời.",
+  "options": [
+    { "text": "True", "isCorrect": true },
+    { "text": "False", "isCorrect": false }
+  ],
+  "topicId": {{topicId}}
+}
+
+### 12. Teacher tạo bài kiểm tra nháp - sao chép id vào quizId
+POST {{baseUrl}}/api/quizzes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Bài kiểm tra E2E",
+  "questionIds": [{{questionId1}}, {{questionId2}}]
+}
+
+### 13. Teacher cấu hình thời gian và hạn nộp - mong đợi 200
+PUT {{baseUrl}}/api/quizzes/{{quizId}}/settings
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "timeLimitMinutes": 30,
+  "submissionDeadlineUtc": "2030-01-01T12:00:00Z"
+}
+
+### 14. Teacher giao bài cho lớp - sao chép id vào assignmentId
+POST {{baseUrl}}/api/quizzes/{{quizId}}/assignments
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "classId": {{classId}}
+}
+
+### 15. Student xem danh sách bài được giao - mong đợi 200
+GET {{baseUrl}}/api/student/assignments
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 16. Student bắt đầu làm bài - sao chép questionId/optionId từ phản hồi
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 17. Student lưu câu trả lời - mong đợi 204
+PUT {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/answers/{{questionId1}}
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "optionIds": [1]
+}
+
+### 18. Student khôi phục bài đang làm - mong đợi 200
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 19. Student nộp bài - sao chép submissionId
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 20. Student nộp lại - mong đợi 409 và giữ nguyên kết quả cũ
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 21. Student xem kết quả khi chưa công bố - trạng thái PendingRelease
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/result
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### 22. Teacher xem bảng điểm - mong đợi 200
+GET {{baseUrl}}/api/assignments/{{assignmentId}}/results
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### 23. Teacher xem thống kê bài kiểm tra - mong đợi 200
+GET {{baseUrl}}/api/assignments/{{assignmentId}}/analytics
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### 24. Teacher công bố điểm - mong đợi 200
+PUT {{baseUrl}}/api/assignments/{{assignmentId}}/results/release
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### 25. Student xem kết quả đã công bố - trạng thái Released
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/result
+Authorization: Bearer {{studentToken}}
+Accept: application/json
