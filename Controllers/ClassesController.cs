@@ -11,7 +11,7 @@ namespace Online_Quiz_and_Assessment_System_Backend.Controllers;
 [ApiController]
 [Authorize(Roles = Roles.Teacher)]
 [Route("api/classes")]
-public sealed class ClassesController(ClassService classes) : ControllerBase
+public sealed class ClassesController(ClassService classes, StudentImportService studentImport) : ControllerBase
 {
     private int OwnerId => int.Parse(User.FindFirst("sub")!.Value, CultureInfo.InvariantCulture);
 
@@ -29,6 +29,16 @@ public sealed class ClassesController(ClassService classes) : ControllerBase
     {
         var students = await classes.ListStudentsAsync(OwnerId, classId, ct);
         return students is null ? NotFound() : Ok(students);
+    }
+
+    [HttpPost("{classId:int}/students/import")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(StudentImportService.MaxFileBytes + 64 * 1024)]
+    public async Task<ActionResult<StudentImportResponse>> ImportStudents(
+        int classId, IFormFile? file, CancellationToken ct)
+    {
+        var result = await studentImport.ImportAsync(OwnerId, classId, file, ct);
+        return result is null ? NotFound() : Ok(result);
     }
 
     [HttpPost("{classId:int}/students")]

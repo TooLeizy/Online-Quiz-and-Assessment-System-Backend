@@ -24,6 +24,17 @@ public sealed class ClassRepository(QuizDbContext database)
         Owned(ownerId).OrderBy(item => item.Name).ThenBy(item => item.Id)
             .Select(item => new ClassResponse(item.Id, item.Name)).ToListAsync(ct);
 
+    public async Task<PagedResponse<AdminClassResponse>> ListForAdminAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var total = await database.Classes.CountAsync(ct);
+        var query = from classroom in database.Classes
+                    join teacher in database.Users on classroom.OwnerTeacherId equals teacher.Id
+                    orderby classroom.Name, classroom.Id
+                    select new AdminClassResponse(classroom.Id, classroom.Name, teacher.Id, teacher.FullName ?? teacher.Username);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new(items, page, pageSize, total);
+    }
+
     public Task<List<ClassStudentResponse>> ListStudentsAsync(int classId, CancellationToken ct) =>
         (from member in database.ClassMembers
          join user in database.Users on member.StudentUserId equals user.Id

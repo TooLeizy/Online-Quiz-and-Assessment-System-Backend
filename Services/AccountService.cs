@@ -13,6 +13,12 @@ namespace Online_Quiz_and_Assessment_System_Backend.Services;
 
 public sealed class AccountService(UserRepository users, JwtSettings jwt)
 {
+    public async Task<UserResponse?> GetProfileAsync(int id, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(id, ct);
+        return user is null ? null : new(user.Id, user.Username, user.Role, user.PersonCode, user.FullName, user.Gender);
+    }
+
     public async Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         ValidatePassword(request.Password);

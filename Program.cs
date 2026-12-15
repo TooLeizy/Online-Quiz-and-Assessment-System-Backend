@@ -54,6 +54,8 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<QuestionService>();
 builder.Services.AddScoped<QuizService>();
 builder.Services.AddScoped<ClassService>();
+builder.Services.AddScoped<AdminDirectoryService>();
+builder.Services.AddScoped<StudentImportService>();
 builder.Services.AddScoped<AssignmentService>();
 builder.Services.AddScoped<StudentAssignmentService>();
 builder.Services.AddScoped<SubmissionService>();
