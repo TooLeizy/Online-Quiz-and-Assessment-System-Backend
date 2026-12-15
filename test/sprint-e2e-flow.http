@@ -191,7 +191,7 @@ POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
 Authorization: Bearer {{studentToken}}
 Accept: application/json
 
-### 20. Student nộp lại - mong đợi 409 và giữ nguyên kết quả cũ
+### 20. Student nộp lại - mong đợi 200 và trả lại cùng submissionId (không tạo bài nộp trùng)
 POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
 Authorization: Bearer {{studentToken}}
 Accept: application/json
