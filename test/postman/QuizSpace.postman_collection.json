@@ -1796,14 +1796,17 @@
           }
         },
         {
-          "name": "Retry Submit (409)",
+          "name": "Retry Submit - Same Confirmation (200)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });"
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Returns the same submissionId\", function () {",
+                  "  pm.expect(String(pm.response.json().submissionId)).to.eql(String(pm.collectionVariables.get('submissionId')));",
+                  "});"
                 ]
               }
             }
