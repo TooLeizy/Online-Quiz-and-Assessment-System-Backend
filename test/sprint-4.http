@@ -1,0 +1,42 @@
+@baseUrl = http://localhost:5173
+@teacherToken = replace-with-teacher-access-token
+@topicId = 1
+@questionId = 1
+@assignmentId = 1
+
+### Create topic
+POST {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"name":"Phân số"}
+
+### List topics
+GET {{baseUrl}}/api/question-topics
+Authorization: Bearer {{teacherToken}}
+
+### Create a question with a topic
+POST {{baseUrl}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"type":"TrueFalse","text":"1/2 là phân số.","options":[{"text":"True","isCorrect":true},{"text":"False","isCorrect":false}],"topicId":{{topicId}}}
+
+### Open question for editing
+GET {{baseUrl}}/api/questions/{{questionId}}
+Authorization: Bearer {{teacherToken}}
+
+### Edit question and assign it to a topic
+PUT {{baseUrl}}/api/questions/{{questionId}}
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{"type":"TrueFalse","text":"1/2 và 2/3 là hai phân số bằng nhau.","options":[{"text":"True","isCorrect":false},{"text":"False","isCorrect":true}],"topicId":{{topicId}}}
+
+### Search and filter
+GET {{baseUrl}}/api/questions?keyword=1%2F2&topicId={{topicId}}&page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+
+### Assignment analytics
+GET {{baseUrl}}/api/assignments/{{assignmentId}}/analytics
+Authorization: Bearer {{teacherToken}}

@@ -60,7 +60,7 @@ public sealed class StudentAssignmentService(AssignmentRepository assignments, A
                 selections[question.Id].Order().ToList())).ToList();
         var now = DateTime.UtcNow;
         return new(attempt.Id, assignmentId, assignment.Title, DateTime.SpecifyKind(attempt.ExpiresAtUtc, DateTimeKind.Utc),
-            now, attempt.ExpiresAtUtc <= now ? "Expired" : "InProgress", questions);
+            now, attempt.Submission is not null ? "Submitted" : attempt.ExpiresAtUtc <= now ? "Expired" : "InProgress", questions);
     }
 
     public async Task<bool> SaveAnswerAsync(int assignmentId, int studentId, int questionId,
@@ -83,7 +83,7 @@ public sealed class StudentAssignmentService(AssignmentRepository assignments, A
             throw new RequestValidationException("optionIds", "This question accepts at most one option.");
 
         if (!await attempts.ReplaceAnswerAsync(assignmentId, studentId, attempt.Id, questionId, request.OptionIds, ct))
-            throw new RequestConflictException("The attempt has expired.");
+            throw new RequestConflictException("The attempt has expired or has already been submitted.");
 
         return true;
     }

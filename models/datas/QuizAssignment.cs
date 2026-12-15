@@ -10,6 +10,7 @@ public sealed class QuizAssignment
     public int TimeLimitMinutes { get; init; }
     public DateTime SubmissionDeadlineUtc { get; init; }
     public DateTime PublishedAtUtc { get; set; }
+    public DateTime? ScoresReleasedAtUtc { get; set; }
     public List<QuizAssignmentStudent> Students { get; init; } = [];
     public List<AssignmentQuestion> Questions { get; init; } = [];
 }

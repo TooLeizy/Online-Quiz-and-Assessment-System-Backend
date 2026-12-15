@@ -6,6 +6,7 @@ namespace Online_Quiz_and_Assessment_System_Backend.Database;
 public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<QuestionTopic> QuestionTopics => Set<QuestionTopic>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
@@ -17,6 +18,7 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
     public DbSet<AssignmentOption> AssignmentOptions => Set<AssignmentOption>();
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<AttemptAnswerOption> AttemptAnswerOptions => Set<AttemptAnswerOption>();
+    public DbSet<QuizSubmission> QuizSubmissions => Set<QuizSubmission>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -33,7 +35,15 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
         users.Property(user => user.Gender).HasMaxLength(20);
         users.Property(user => user.CreatedAt).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
 
+        var topics = model.Entity<QuestionTopic>().ToTable("QuestionTopics");
+        topics.Property(topic => topic.Name).HasMaxLength(150);
+        topics.HasIndex(topic => new { topic.OwnerTeacherId, topic.Name }).IsUnique();
+        topics.HasOne<User>().WithMany().HasForeignKey(topic => topic.OwnerTeacherId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         var questions = model.Entity<Question>().ToTable("Questions");
+        questions.HasOne<QuestionTopic>().WithMany().HasForeignKey(question => question.TopicId)
+            .OnDelete(DeleteBehavior.NoAction);
         questions.Property(question => question.Type).HasMaxLength(20).IsUnicode(false);
         questions.Property(question => question.CreatedAt).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
         questions.HasOne<User>().WithMany().HasForeignKey(question => question.OwnerTeacherId)
@@ -61,6 +71,18 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
         ConfigureClasses(model);
         ConfigureAssignments(model);
         ConfigureAttempts(model);
+
+        var submissions = model.Entity<QuizSubmission>().ToTable("QuizSubmissions");
+        submissions.Property(item => item.SubmittedAtUtc).HasPrecision(3);
+        submissions.HasOne<QuizAttempt>().WithOne(attempt => attempt.Submission)
+            .HasForeignKey<QuizSubmission>(item => item.AttemptId).OnDelete(DeleteBehavior.NoAction);
+        submissions.HasMany(item => item.QuestionScores).WithOne().HasForeignKey(item => item.SubmissionId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        var scores = model.Entity<QuizSubmissionQuestionScore>().ToTable("QuizSubmissionQuestionScores");
+        scores.HasKey(item => new { item.SubmissionId, item.AssignmentQuestionId });
+        scores.HasOne<AssignmentQuestion>().WithMany().HasForeignKey(item => item.AssignmentQuestionId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 
     private static void ConfigureClasses(ModelBuilder model)
@@ -83,6 +105,7 @@ public sealed class QuizDbContext(DbContextOptions<QuizDbContext> options) : DbC
     {
         var assignments = model.Entity<QuizAssignment>().ToTable("QuizAssignments");
         assignments.Property(item => item.Title).HasMaxLength(250);
+        assignments.Property(item => item.ScoresReleasedAtUtc).HasPrecision(3);
         assignments.Property(item => item.SubmissionDeadlineUtc).HasPrecision(3);
         assignments.Property(item => item.PublishedAtUtc).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
         assignments.HasOne<Quiz>().WithMany().HasForeignKey(item => item.QuizId)

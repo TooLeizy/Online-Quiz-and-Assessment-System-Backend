@@ -8,4 +8,5 @@ public sealed class QuizAttempt
     public DateTime StartedAtUtc { get; init; }
     public DateTime ExpiresAtUtc { get; init; }
     public List<AttemptAnswerOption> Answers { get; init; } = [];
+    public QuizSubmission? Submission { get; set; }
 }

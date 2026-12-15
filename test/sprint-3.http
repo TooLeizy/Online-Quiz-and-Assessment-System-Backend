@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:5173
+@assignmentId = 1
+@studentToken = replace-with-student-token
+@teacherToken = replace-with-assigning-teacher-token
+
+### Submit an active attempt after saving the answers
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
+Authorization: Bearer {{studentToken}}
+
+### Retry and compare the confirmation
+POST {{baseUrl}}/api/student/assignments/{{assignmentId}}/attempt/submit
+Authorization: Bearer {{studentToken}}
+
+### Check hidden score
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/result
+Authorization: Bearer {{studentToken}}
+
+### List the teacher's assignments and copy assignmentId
+GET {{baseUrl}}/api/assignments?page=1&pageSize=20
+Authorization: Bearer {{teacherToken}}
+
+### Teacher views scores and submission counts
+GET {{baseUrl}}/api/assignments/{{assignmentId}}/results
+Authorization: Bearer {{teacherToken}}
+
+### Release scores
+PUT {{baseUrl}}/api/assignments/{{assignmentId}}/results/release
+Authorization: Bearer {{teacherToken}}
+
+### Check released score
+GET {{baseUrl}}/api/student/assignments/{{assignmentId}}/result
+Authorization: Bearer {{studentToken}}
