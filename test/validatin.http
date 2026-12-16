@@ -1,0 +1,213 @@
+@Online_Quiz_and_Assessment_System_Backend_HostAddress = http://localhost:5173
+@teacherToken = replace-with-teacher-access-token
+@teacherRefreshToken = replace-with-teacher-refresh-token
+@adminToken = replace-with-admin-access-token
+@adminUsername = replace-with-bootstrap-admin-username
+@adminPassword = replace-with-bootstrap-admin-password
+@teacherUsername = teacher01
+@teacherPassword = replace-with-new-teacher-password
+@studentUsername = student01
+@studentPassword = replace-with-new-student-password
+@studentToken = replace-with-student-access-token
+@questionId1 = 12
+@questionId2 = 8
+@questionId3 = 25
+@quizId = 1
+@nonExistentId = 999999
+
+# ==============================================================================
+# Extended Test Cases: Authentication, Authorization, Validation & Edge Cases
+# ==============================================================================
+
+### 1. AUTHENTICATION & AUTHORIZATION (NEGATIVE & ROLE-BASED TESTS)
+
+### Login with invalid password (Expected: 401 Unauthorized)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{teacherUsername}}",
+  "password": "WrongPassword123!"
+}
+
+### Refresh with invalid/expired refresh token (Expected: 401 Unauthorized)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "invalid-or-expired-refresh-token"
+}
+
+### Access protected endpoint without token (Expected: 401 Unauthorized)
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions?page=1&pageSize=20
+Accept: application/json
+
+### Create a Student account (as Admin) to test role-based access control
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "{{studentUsername}}",
+  "password": "{{studentPassword}}",
+  "role": "Student",
+  "fullName": "Trần Thị Bình",
+  "gender": "Nữ"
+}
+
+### Login as Student and copy accessToken into studentToken
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{studentUsername}}",
+  "password": "{{studentPassword}}"
+}
+
+### Teacher tries to create a User (Expected: 403 Forbidden)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/users
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "username": "unauthorized_teacher",
+  "password": "Password123!",
+  "role": "Teacher",
+  "fullName": "Lê Văn Cường",
+  "gender": "Nam"
+}
+
+### Student tries to create a Question (Expected: 403 Forbidden)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "type": "SingleChoice",
+  "text": "1 + 1 bằng mấy?",
+  "options": [
+    { "text": "2", "isCorrect": true },
+    { "text": "3", "isCorrect": false }
+  ]
+}
+
+# ==============================================================================
+### 2. QUESTION MANAGEMENT - ADDITIONAL TYPES & VALIDATION (US01 / US05)
+
+### Create a Single-Choice question (Happy Path)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "type": "SingleChoice",
+  "text": "Thủ đô của Việt Nam là thành phố nào?",
+  "options": [
+    { "text": "Hà Nội", "isCorrect": true },
+    { "text": "Thành phố Hồ Chí Minh", "isCorrect": false },
+    { "text": "Đà Nẵng", "isCorrect": false }
+  ]
+}
+
+### Create a True/False question (Happy Path)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "type": "TrueFalse",
+  "text": "Trái Đất quay quanh Mặt Trời.",
+  "options": [
+    { "text": "Đúng", "isCorrect": true },
+    { "text": "Sai", "isCorrect": false }
+  ]
+}
+
+### Validation Error: Create question with no correct option (Expected: 400 Bad Request)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "type": "MultipleSelect",
+  "text": "Câu hỏi không có đáp án đúng",
+  "options": [
+    { "text": "Lựa chọn A", "isCorrect": false },
+    { "text": "Lựa chọn B", "isCorrect": false }
+  ]
+}
+
+### Validation Error: Create question with empty text (Expected: 400 Bad Request)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "type": "SingleChoice",
+  "text": "",
+  "options": [
+    { "text": "A", "isCorrect": true },
+    { "text": "B", "isCorrect": false }
+  ]
+}
+
+### List questions with pagination boundary (page 2, pageSize 5)
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/questions?page=2&pageSize=5
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+# ==============================================================================
+### 3. DRAFT QUIZ MANAGEMENT - EDGE CASES & ERRORS (US05 / US07)
+
+### Validation Error: Create draft quiz with empty title (Expected: 400 Bad Request)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "",
+  "questionIds": [{{questionId1}}, {{questionId2}}]
+}
+
+### Validation Error: Create draft quiz with non-existent questionId (Expected: 400/404)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Đề kiểm tra chứa câu hỏi không tồn tại",
+  "questionIds": [{{questionId1}}, {{nonExistentId}}]
+}
+
+### Validation Error: Create draft quiz with duplicate questionIds (Expected: 400 Bad Request)
+POST {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Đề kiểm tra trùng lặp câu hỏi",
+  "questionIds": [{{questionId1}}, {{questionId1}}]
+}
+
+### Get non-existent quiz by ID (Expected: 404 Not Found)
+GET {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes/{{nonExistentId}}
+Authorization: Bearer {{teacherToken}}
+Accept: application/json
+
+### Update non-existent quiz (Expected: 404 Not Found)
+PUT {{Online_Quiz_and_Assessment_System_Backend_HostAddress}}/api/quizzes/{{nonExistentId}}
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Cập nhật đề không tồn tại",
+  "questionIds": [{{questionId1}}]
+}
